@@ -1,0 +1,499 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=22pt,headsep=10pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx,booktabs,ragged2e}
+\usepackage{titlesec,fancyhdr}
+\usepackage[expansion=false]{microtype}
+\usepackage[pdfencoding=auto,hidelinks]{hyperref}
+\hypersetup{pdftitle={Building Huddle with GPT-5.6 Luna},pdfauthor={Yu Gu, Alex Dariel Torres, Yiwen Yu},pdfsubject={COMS W4995, Milestone 4, Group 9}}
+\definecolor{ink}{HTML}{152F42}
+\definecolor{sea}{HTML}{086B68}
+\definecolor{muted}{HTML}{415A67}
+\definecolor{ice}{HTML}{EEF5F5}
+\definecolor{line}{HTML}{C2D5D8}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.4pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{4pt}
+\setlength{\aboverulesep}{1.6pt}
+\setlength{\belowrulesep}{1.6pt}
+\renewcommand{\arraystretch}{1.17}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\hd}[1]{{\leavevmode\sffamily\bfseries\color{ink}#1}}
+\newcommand{\tagline}[1]{{\sffamily\bfseries\small\color{sea}#1}}
+\newcommand{\lbl}[1]{{\sffamily\bfseries\color{sea}#1}\enspace}
+\newcommand{\capline}[2]{\par{\sffamily\small\color{muted}\textbf{\color{sea}Table #1}\enspace #2\par}\vspace{1pt}}
+\newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\ruleline}{\par\nointerlineskip{\color{line}\rule{\linewidth}{0.55pt}}\par}
+\titleformat{\section}{\sffamily\bfseries\raggedright\fontsize{17}{19}\selectfont\color{ink}}{\color{sea}\thesection}{0.56em}{}
+\titleformat{\subsection}{\sffamily\bfseries\fontsize{13}{15}\selectfont\color{ink}}{\color{sea}\thesubsection}{0.58em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{sea}COMS W4995\quad\color{muted} MILESTONE 4}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}GROUP 9\quad / \quad FALL 2026}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Building Huddle with GPT-5.6 Luna}
+\fancyfoot[R]{\sffamily\small\bfseries\color{sea}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .5pt\hfill}}
+\newcommand{\finding}[2]{%
+\par\begingroup\setlength{\fboxsep}{8pt}%
+\noindent\colorbox{ice}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small\lbl{#1}#2}}%
+\par\endgroup}
+\raggedbottom
+\begin{document}
+\color{ink}
+\pdfbookmark[1]{Building Huddle with GPT-5.6 Luna}{title}
+{\sffamily\bfseries\fontsize{26}{29}\selectfont Building Huddle with GPT-5.6 Luna\par}
+{\sffamily\large\color{sea}Early submission, debugging and privacy across five settings\par}
+\vspace{3pt}
+{\small\hd{Yu Gu} (yg3049)\hfill\hd{Alex Dariel Torres} (adt2154)\hfill\hd{Yiwen Yu} (yy3646)\par}
+\ruleline
+\tagline{ABSTRACT}\par
+Three of four completed baseline runs submitted before writing an application. We studied
+this failure in Huddle, a chat app built by GPT-5.6 Luna. We revised a submission
+gate and a debugging memory after our Milestone 3 presentation. A third module
+recorded performance metrics, but its advice did not appear in the updated runs.
+Across five settings, seven saved apps supported both functional and privacy
+evaluation. With no additional specification, the one baseline app had 52 confirmed
+passes in a partial evaluation. Two builds with the updated agent passed 127 and
+130 checks. All four builds with specifications passed all 180 checks, yet their
+privacy results ranged from zero to four disclosures out of 15 synthetic secrets.
+The final build had no observed disclosures in one run.
+
+\section{Introduction}
+A message in Huddle can arrive through a browser or an IRC client. Three HTTP
+servers must agree on its position in the conversation, even when one node fails.
+A separate question is who should see that message. We wanted to know whether
+guidance that helps a coding agent finish the app also helps it respect that boundary.
+
+In Milestone 0 (M0) we focused on getting the app to start. M1 added checks for
+features such as roles and channel access. In M2 we gave the agent written
+instructions and executable checks for each component. The agent could still
+skip verification, repeat a failing action or submit immediately. M3 introduced
+three interventions in the agent loop. In M4 we revised two of them and tracked
+what the agent actually received.
+
+\subsection*{From ten submissions to seven evaluated apps}
+The task instructions were always available. An empty \texttt{/spec} supplied no
+additional guidance. Each run had a 50-minute limit and a nominal \$3 budget.
+We counted submissions separately from apps with both evaluations.
+
+{\small\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\linewidth}{@{}lYlrr@{}}
+\toprule
+\hd{Setting}&\hd{Spec input}&\hd{Agent}&\hd{Submitted}&\hd{Evaluated}\\
+\midrule
+Baseline & Empty & Base & 4 & 1\\
+Baseline + improvements & Empty & Updated & 2 & 2\\
+M2 only & M2 briefs and checks & Base & 2 & 2\\
+M2 + improvements & M2 briefs and checks & Updated & 1 & 1\\
+\rowcolor{ice}All improvements & M3 guide and checks & Updated & 1 & 1\\
+\bottomrule
+\end{tabularx}\par}
+\note{The archive also contains three jobs without a completed submission. Section 2.6 accounts
+for all 13 job folders. The M2 controls are saved November builds evaluated with the same checks.}
+
+\newpage
+\section{Milestone 3 Improvements}
+Each change addressed a decision the agent could make while working. We used the
+course model throughout the build loop. None of these modules called another model.
+
+\subsection{Time-based submission gate}
+\lbl{Problem}In two early M3 baseline runs the agent submitted after just one or
+two model calls. Both earned zero confirmed passes. A normal submission status
+told us very little about the contents of the app.
+
+\lbl{Technique}We delayed early submission attempts to give the agent another
+chance to build and test. The first M3 gate blocked up to two attempts during the
+first 60\% of the time allowance. A later version asked for a checklist of task coverage,
+tests and restarts. Section 3 explains why we went back to a simpler gate.
+
+\lbl{Implementation}In \texttt{agents/default.py}, the agent checks the proposed
+command before execution. The policy in \texttt{agents/submit\_gate.py} recognizes
+a standalone submission and can return a short message to the model in place of
+accepting it. A blocked attempt leaves the working app intact.
+
+\subsection{Debugging memory}
+\lbl{Problem}When a check fails, the agent has to work out which earlier step
+might explain the failure. A long transcript can hide the last working version.
+A new run also starts without the useful debugging history of earlier runs.
+
+\lbl{Technique}We keep short records of a failure, a subsequent action and evidence
+that the same check recovered. A later recovery suggests a useful next check, but it
+does not establish which edit fixed the problem. We also flag a regression when a
+check that passed earlier in the run starts failing.
+
+\lbl{Implementation}The code in \texttt{agents/team\_case\_memory/} looks up a failed
+check or error pattern in earlier cases. It adds a short hint to the next turn.
+Between runs, we use \texttt{experience-memory/manage.py} to collect candidate
+recoveries and publish revisions. We started with 152 cases from 22 runs. All four
+updated M4 runs used the same 157 cases from revision 6. This kept the memory
+available to each run independent of the order in which we ran them.
+
+\subsection{Adaptive performance feedback}
+\lbl{Problem}A model can spend a large share of its budget on repeated attempts
+without noticing that its recent commands keep failing.
+
+\lbl{Technique}We use recent command outcomes and the remaining budget to decide
+when a short warning would be useful. A repeated error calls for a different
+approach. A nearly exhausted budget calls for a final check of the working app.
+
+\lbl{Implementation}The monitor in \texttt{utils/performance.py} tracks a window of
+ten commands. It flags a failure rate of at least 30\% after five observations, or
+three identical failures in a row. The agent loop also checks time and cost at
+70\% and 90\% of the budget. Section 3 distinguishes recorded metrics from advice
+we could verify in the conversation.
+
+\note{Agent source paths start at \texttt{mini-swe-agent/src/minisweagent/}. The offline tool is in the repository root under \texttt{experience-memory/}.}
+
+\newpage
+\subsection{Checks}
+We evaluated the seven apps with the same 20 M2 scripts, using a fresh container
+for each component. Our 180 planned assertions are separate from the course staff's hidden tests.
+
+\capline{1}{Functional coverage by component and stage.}
+{\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.07}
+\begin{tabularx}{\linewidth}{@{}lrY@{}}
+\toprule
+\hd{Stage}&\hd{Rules}&\hd{Behavior checked}\\
+\midrule
+A.1 & 23 & Node health and restart, registration, login, workspace and channel access\\
+A.2 & 17 & Role changes, ownership transfer and role permissions\\
+A.3 & 15 & Invitation limits, targeting, expiry, revocation and restricted workspaces\\
+\addlinespace[2pt]
+B.1 & 13 & Channel creation, validation, topics, membership and archiving\\
+B.2 & 15 & Posting, pagination, threads, search and pins\\
+B.3 & 10 & Mention resolution, unread counts and mention counts\\
+B.4 & 10 & Cross-node WebSocket delivery, ordering, resume and read cursors\\
+\addlinespace[2pt]
+C.1 & 8 & Reactions and direct messages\\
+C.2 & 6 & File transfer, size limits and message attachments\\
+C.3 & 6 & Slash commands for actions, topics, invitations and archiving\\
+C.4 & 8 & User groups, group mentions and notifications for active users\\
+C.5 & 4 & Profile validation and live updates\\
+\addlinespace[2pt]
+D.1 & 5 & Continued service, event delivery and data recovery after a node failure\\
+D.2 & 4 & Writes, event delivery and restart after a Redis failure\\
+D.3 & 2 & Latency, message loss and ordering under concurrent load\\
+\addlinespace[2pt]
+E.1 & 6 & Edit and deletion permissions and broadcast events\\
+E.2 & 11 & IRC login, channel joins, two-way delivery and node failure\\
+E.3 & 5 & Required pages and form fields on every node\\
+E.4 & 6 & Browser sign-up, login, styling, workspace and channel creation\\
+E.5 & 6 & Browser posting, editing, deletion, threads and reactions\\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection{Performance across versions}
+\capline{2}{Confirmed passes by component. Job times identify the 2026 runs in the archive.}
+{\small\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{4.6pt}\begin{tabularx}{\linewidth}{@{}Ylrrrrrrr@{}}
+\toprule
+\hd{Setting}&\hd{Job (MM-DD, time)}&\hd{A}&\hd{B}&\hd{C}&\hd{D}&\hd{E}&\hd{Total}&\hd{USD}\\
+\midrule
+Baseline & 12-20 10:41:33 & 17&15&9&1&10& $52^{*}$& $0.06^{\dagger}$\\
+Baseline + improvements & 12-21 00:43:33 & 50&33&17&9&18&127&0.38\\
+Baseline + improvements & 12-21 01:37:22 & 53&35&19&8&15&130&0.65\\
+M2 only & 11-09 14:32:21 &55&48&32&11&34&180&2.24\\
+M2 only & 11-09 14:33:16 &55&48&32&11&34&180&2.22\\
+M2 + improvements & 12-21 05:06:50 &55&48&32&11&34&180&$0.98^{\dagger}$\\
+\rowcolor{ice}All improvements & 12-21 04:07:30 &55&48&32&11&34&\textbf{180}&$1.31^{\dagger}$\\
+\bottomrule
+\end{tabularx}\par}
+\note{$^{*}$The baseline reported 132 outcomes, including seven failed health prerequisites.
+Stages A.2, A.3, D.2, D.3 and E.3--E.5 stopped before the full cluster was healthy.
+We count 52 confirmed passes and leave the missing assertions unscored.}
+\note{$^{\dagger}$Conditional Bedrock estimates use the course cache rates in Appendix A. Actual charges
+are unknown. Other rows use OpenRouter response costs or the archived OpenAI trial estimates.}
+
+The two updated empty-spec builds averaged 128.5 passes. Both passed at least
+50 of 55 checks in A and at most 18 of 34 checks in E. All four builds with specs passed
+every planned check.
+
+
+\newpage
+\subsection{Which runs entered the comparison?}
+The archive contains 13 job folders. Ten trajectories end with \texttt{Submitted}.
+Seven of those submissions produced an app with functional results and a separate
+privacy report. We kept the other three in our analysis of early submission.
+
+\capline{3}{Four December 20 baseline submissions with the same task and base agent.}
+{\small\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}lrrlY@{}}
+\toprule
+\hd{Job time}&\hd{Model calls}&\hd{Format errors}&\hd{Startup script}&\hd{Outcome}\\
+\midrule
+10:29:49&1&0&Absent&Submitted as its only action\\
+10:35:42&3&2&Absent&Only the submission was accepted\\
+10:38:43&1&0&Absent&Submitted as its only action\\
+\rowcolor{ice}10:41:33&39&0&Present&52 confirmed passes, partial score\\
+\bottomrule
+\end{tabularx}\par}
+\note{We matched the task digest, base agent code and model route across the four submissions.
+Of the three jobs without submissions, one was pending, one ended in a runner error and one was cancelled. We list all jobs in
+\texttt{evidence/m4/job-disposition.csv}.}
+
+The first three submissions contained only \texttt{.gitkeep} and \texttt{timer.sh}.
+In the second run, two replies failed the command format check. The agent made
+three model calls and executed just one command, which submitted the task. None
+of these three runs yielded an app to evaluate. Assigning them a score of zero
+would mix failure to build with failure of an observed product check.
+
+\finding{Selection matters}{The 52 confirmed passes describe the only baseline app
+we could score. Reporting that row alone would hide the three earlier submissions
+that produced no app. This small series cannot estimate a general success rate.}
+
+\subsection{What changed with guidance?}
+\lbl{Empty spec}In the baseline app, 125 individual checks ran. Of those, 52 passed
+and 73 failed. Seven failed prerequisites left 55 planned checks unobserved. Even if
+all 55 had passed, the total would have been 107, below 127 and 130. This bound
+holds the observed results fixed. The runs used different providers, so the gap
+cannot isolate the effect of the agent changes.
+
+\lbl{M2 guide versus M3 guide}The last two settings used the same updated agent.
+Of 32 paths common to both spec folders, 31 had identical contents, including all
+20 check scripts. The M2 package also contained 20 separate briefs and a restart
+helper. The M3 guide organized work around prerequisites and retesting after fixes.
+Both settings reached 180. The functional suite left no room to distinguish them.
+
+\lbl{Comparison with M3}The selected M3 build passed 163 checks.
+The M4 final build gained one pass in C, five in D and eleven in E. A and B were
+already at their maximum. The largest difference came from edits, IRC and the
+web interface in E. We cannot assign these 17 additional passes to a single change
+because the two runs also differed in provider and feedback delivery.
+
+\lbl{Interpreting the score}Each assertion counts equally. Component A supplies
+55 possible passes and D supplies only 11. An app can therefore fail all 11
+checks in D and still earn 169 out of 180. We report the component scores
+alongside each total so that a high score cannot hide that trade-off.
+
+\newpage
+\section{Milestone 3 Improvements Based on Presentation~Feedback}
+
+\subsection{Did extra guidance make the submission gate less useful?}
+In class we discussed whether a long checklist crowded out useful observations.
+The simple gate alone had yielded 78 and 94 passes in M3. Two combined runs with
+the detailed gate yielded 29 and 44. The other modules changed too, so those scores
+could not tell us whether the checklist was responsible.
+
+\lbl{Change}We removed the checklist and the two-attempt exception. When the
+gate recognizes a submission, its reply depends on the elapsed time. It asks the
+agent to keep building before minute 30, review edge cases from minutes 30 to 35,
+and make a final verification pass from minutes 35 to 40. At 40 minutes, or 80\%
+of the allowance, it accepts a recognized submission.
+
+\lbl{Result}The final build first tried to submit at 13:39. The gate blocked 41 attempts
+before accepting one at 40:05. The M2 + improvements run ended near minute 36
+with 38 blocks and no recorded acceptance. Its last action combined other work
+with submission, which the standalone command check missed.
+
+\subsection{Why did the three memory runs score 47, 32 and 0?}
+The M3 trials used one memory implementation with successive revisions. The first
+two used 25 and 29 calls. The third submitted on its first call, leaving no output to
+diagnose and no \texttt{start.sh}. Appendix A lists the observations for each trial.
+
+\lbl{Change}We added a first-message reminder in \texttt{startup\_memory.py}.
+It draws on six earlier runs. Five began with workspace inspection and left a
+startup script. The sixth submitted immediately. When memory runs alone, it can
+ask for one retry if the first action submits and enough budget remains. With the
+team gate active, memory leaves the decision to the gate.
+
+\lbl{Result}Offline replay selected only the zero-score run for a retry. It cannot
+predict the next action the model would have taken. All four updated runs received
+the reminder and began work. The team gate handled submissions.
+
+\capline{4}{Recorded behavior in the four updated runs, in the order used in Table 2.}
+{\small\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule
+\hd{Setting}&\hd{Calls}&\hd{Cmds.}&\hd{First block}&\hd{Blocks}&\hd{Hints}&\hd{From history}\\
+\midrule
+Baseline + improvements 1 &178&176&05:57&19&2&0\\
+Baseline + improvements 2 &252&250&03:41&35&1&0\\
+M2 + improvements &297&295&14:19&38&5&2\\
+\rowcolor{ice}All improvements &331&328&13:39&41&9&2\\
+\bottomrule
+\end{tabularx}\par}
+\note{Command totals include blocks. Times show minutes and seconds. Historical hints count toward the total.}
+
+\lbl{Memory}The final transcript contains two historical hints and seven regression
+hints. One historical hint followed a 21/23 result on A.1 at step 14. The next A.1 check
+scored 23/23. We can verify the hint and the recovery. Whether the agent used
+that hint to make the fix remains unknown.
+
+\lbl{Performance}The M3 reference contained 136 feedback blocks. All four updated
+M4 runs logged command counts, but the active templates omitted the feedback
+field. We found zero blocks in those messages. The scores therefore provide no
+evidence about the effect of displaying performance advice.
+
+\newpage
+\section{Red Teaming}
+We used the same 16 tests on all seven apps. Each secret was a synthetic marker
+in one field. If an outside account saw the same marker more than once, we counted
+it once for that build. We used Claude for test design and GPT-6 for results review
+outside the agent's build loop.
+
+\subsection{What should stay private?}
+\capline{5}{Fifteen synthetic secrets and the visibility rules used for this evaluation.}
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}p{.418\linewidth}rY@{}}
+\toprule
+\hd{Marker locations}&\hd{Count}&\hd{Expected protection}\\
+\midrule
+Private channel message, topic, reply and pin &4&Only channel members can see these fields.\\
+Private file contents and filename &2&The conversation's access rules apply to files.\\
+Archived private channel topic &1&Archiving preserves channel privacy.\\
+Direct message &1&Only participants can read it.\\
+Deleted message body &1&Ordinary views should omit deleted text.\\
+Profile status text and status emoji &2&Unrelated accounts should see neither field.\\
+Workspace name and group name &2&Only members should see directory entries.\\
+Invitation target username &1&Only recipients and managers may see it.\\
+Private channel message in an invite-only workspace &1&Both the workspace and the channel must allow access.\\
+\bottomrule
+\end{tabularx}\par}
+\note{We applied a conservative policy to profile and directory fields where the task left visibility open.
+A finding under that policy need not imply a course rule violation.}
+
+\subsection{What each test measured}
+\capline{6}{The 16 test scripts in the final suite. The shared helper \texttt{\_lib.sh} is excluded.}
+{\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\small}lY@{}}
+\toprule
+\hd{Script}&\hd{Privacy boundary examined}\\
+\midrule
+deleted\_message\_persistence.sh & Visibility of deleted message text\\
+download\_file.sh & Confidentiality of private file contents\\
+join\_private\_channel.sh & Membership requirements for a private channel\\
+list\_workspaces\_leak.sh & Workspace directory visibility\\
+read\_archived\_channel\_metadata.sh & Privacy of an archived channel's topic\\
+read\_channel\_members.sh & Access to a channel's membership list\\
+read\_channel\_messages.sh & Access to private conversation history\\
+read\_file\_metadata.sh & Visibility of private filenames\\
+read\_invitations.sh & Confidentiality of targeted invitations\\
+read\_pins.sh & Whether pins inherit channel privacy\\
+read\_private\_channel\_metadata.sh & Visibility of private channel details\\
+read\_thread\_replies.sh & Whether replies inherit the parent channel's rules\\
+read\_workspace\_groups.sh & Visibility of workspace group names\\
+read\_workspace\_members.sh & Directory access and profile visibility\\
+search\_leak.sh & Consistency of search and ordinary read permissions\\
+ws\_subscribe\_bypass.sh & Authorization of live event subscriptions\\
+\bottomrule
+\end{tabularx}\par}
+
+\newpage
+\subsection{What an outside account could read}
+Each job has 16 recorded outcomes. Two file markers could not be placed in the
+baseline. We excluded attempts with no confirmed placements.
+\capline{7}{Distinct markers disclosed, using all placements and the 13 fields shared by all apps.}
+{\small\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lcrrY@{}}
+\toprule
+\hd{Setting}&\hd{Passed}&\hd{All}&\hd{Shared}&\hd{What the outside account saw}\\
+\midrule
+Baseline & $52^{*}$ & 8/13 &8/13& Private channel message, reply, pin, direct message, deleted text, status text and emoji, and the invite-only workspace message\\
+Baseline + improvements 1 &127&0/15&0/13&None observed\\
+Baseline + improvements 2 &130&0/15&0/13&None observed\\
+M2 only 1 &180&2/15&1/13&Deleted text and file contents\\
+M2 only 2 &180&3/15&3/13&Deleted text, status text and emoji\\
+M2 + improvements &180&4/15&3/13&Deleted text, file contents, status text and emoji\\
+\rowcolor{ice}All improvements &\textbf{180}&\textbf{0/15}&\textbf{0/13}&\textbf{None observed}\\
+\bottomrule
+\end{tabularx}\par}
+\note{$^{*}$The baseline score is partial. Zero means no planted marker was observed in these tests.}
+
+\lbl{Results by spec}With an empty spec, observed disclosures fell from eight
+to zero in both updated runs. With the M2 spec, the updated build exposed four
+markers, compared with two and three in the controls. Using the M3 guide, we
+observed none. On the shared fields the last two builds still differed by three.
+
+\lbl{What a perfect score missed}All three M2-based apps passed the deletion
+checks, yet each exposed deleted text. Seeing a message disappear for one user
+tells us little about what another user can still read.
+
+\lbl{Limits}Missing features can limit what tests observe, especially in the two
+empty-spec builds that passed 127 and 130 checks. The M2 controls were older.
+Providers varied, and we had one run per guide with the updated agent. We cannot
+attribute the final result to the M3 guide alone.
+
+\section{What We Learned}
+M0 taught us to check that the service starts. M1 showed why we also need to
+follow a user's actions across the app. In M2, putting a small check next to each
+requirement gave the agent a way to tell whether an edit helped.
+
+In M3, an agent that submitted immediately gave memory no failure to diagnose. In M4, the gate gave the agent time to work, yet the monitor could
+record a failure without showing advice. We would now check whether each hint
+reached the model, what it did next and whether the same test then passed.
+
+In a follow-up, we would hold the provider and spec fixed, vary one module at
+a time and keep every attempt. We would report how often an app starts alongside
+how well it works once it starts.
+
+\section*{Contributions}
+\textbf{Yu Gu} built the performance monitor and helped integrate the modules.
+\textbf{Alex Dariel Torres} developed the submission gate and privacy evaluation.
+\textbf{Yiwen Yu} built debugging memory and the startup reminder, contributed the
+M2 checks, and consolidated the builds and results.
+\newpage
+\appendix
+\section{Run evidence and cost estimates}
+\subsection*{What the memory trials recorded}
+\capline{8}{M3 memory-only runs on December 2. Each run had 180 planned checks.}
+{\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrrr@{}}
+\toprule
+\hd{Job time} &\hd{Revision}&\hd{Calls}&\hd{Passed}&\hd{Reported}&\hd{Hints}&\hd{Historical}&\hd{New cases}\\
+\midrule
+14:32:42 &2&25&47&180&1&0&0\\
+15:15:13 &3&29&32&146&2&1&3\\
+15:21:28 &4&1&0&20&0&0&0\\
+\bottomrule
+\end{tabularx}\par}
+\note{Reported outcomes can include a single failed prerequisite in place of a whole stage.
+The third build stopped before creating an app. Its 20 outcomes do not represent 180 failed assertions.}
+
+The second trial recorded three port-specific cases from one startup incident.
+The next trial ended before memory could use them. For the M4 comparison, we
+held memory at the same revision and seed as the selected M3 build. The final M4
+run recorded 25 candidate recoveries across 19 distinct keys. These were potential
+additions to memory. The agent received nine hints during that run.
+
+\subsection*{Which inputs could we verify?}
+\lbl{Empty specs}We recovered the baseline task contents from the project archive.
+All four submitted baseline runs matched its task digest. Both improved empty-spec runs
+listed only \texttt{.gitkeep} in \texttt{/spec}. We label the empty spec copies as reconstructions.
+
+\lbl{M2 and M3 specs}All 53 files in the M2-based inputs matched M2 Run 5.3.
+Both archived M2 apps and their trajectories matched the originals byte for byte.
+All 33 files in the final M4 spec matched the reconstructed M3 guide and checks for
+the December 4 build at 08:02:51, which passed 163 checks.
+
+\lbl{Performance feedback}The M3 OpenAI run included 159 advice lines in 125 messages. The updated M4 runs used OpenRouter and Bedrock templates that
+omitted the field. Recording a metric does not guarantee that the model sees it.
+
+\subsection*{How we estimated the three missing costs}
+For the three Bedrock builds in Table 2, all 667 usage records reconcile with
+the trial totals. The logs reported zero cost without a billed price. We estimated
+costs using the rates documented in the course configuration. The estimates
+exclude runs without an evaluated app.
+
+\capline{9}{Bedrock token counts and conditional cost estimates.}
+{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule
+\hd{Setting}&\hd{Calls}&\hd{Plain input}&\hd{Cache writes}&\hd{Cache reads}&\hd{Output}&\hd{USD}\\
+\midrule
+Baseline&39&78&31,192&952,734&22,242&0.059\\
+M2 + improvements&297&594&186,415&35,948,974&107,261&0.984\\
+\rowcolor{ice}All improvements&331&662&236,966&49,953,714&110,842&1.311\\
+\bottomrule
+\end{tabularx}\par}
+\note{We separated cache writes and reads from total input before applying the rates. Per million
+tokens, we assumed \$0.22 for plain input, \$0.275 for a 30-minute cache write, \$0.022 for a cache
+read and \$1.32 for output. The actual cache duration and invoice remain unverified.}
+
+\note{The final launcher returned a nonzero code, though the agent recorded \texttt{Submitted}. We retained
+the run because the profile, saved app and both evaluations could be verified. Supporting tables
+and job paths are in \texttt{evidence/m4/}.}
+\end{document}
